@@ -2070,9 +2070,16 @@ const film=document.getElementById('film'),st=film.querySelector('.fstage'),cap=
  bp=film.querySelector('.fplay'),bs=film.querySelector('.fsound'),bx=film.querySelector('.fclose'),pr=film.querySelector('.fprog');
 const L=30,SC=6;let cur=null,t=0,last=0,raf=0,playing=false,sound=true,scene=-1,opener=null;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let voice=null;const pickV=()=>{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null};
+let voice=null;
+/* Prefer a natural-sounding Indian English voice, ideally male and mature in tone, then any Indian English voice, then British English. */
+const pickV=()=>{const vs=speechSynthesis.getVoices();if(!vs.length)return;
+ const IN=v=>/en[-_]IN/i.test(v.lang),nat=v=>/natural|online|neural|premium|enhanced/i.test(v.name),male=v=>/prabhat|rishi|ravi|hemant|madhur|aarav|kunal|male/i.test(v.name);
+ const score=v=>(IN(v)?100:/en[-_]GB/i.test(v.lang)?20:/^en/i.test(v.lang)?10:0)+(nat(v)?40:0)+(male(v)?15:0)+(v.localService?0:5);
+ voice=vs.slice().sort((a,b)=>score(b)-score(a))[0];if(voice&&!/^en/i.test(voice.lang))voice=null};
 if('speechSynthesis' in window){pickV();speechSynthesis.onvoiceschanged=pickV}else{sound=false;bs.hidden=true}
-function say(x){if(!sound||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);if(voice)u.voice=voice;u.rate=1.02;speechSynthesis.speak(u)}
+function say(x){if(!sound||!('speechSynthesis' in window))return;speechSynthesis.cancel();
+ /* speak sentence by sentence, unhurried, so it sounds like a storyteller rather than a machine */
+ x.split(/(?<=[.:;?!])\s+|,\s+(?=[a-z])/).forEach(part=>{const u=new SpeechSynthesisUtterance(part);if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-IN';u.rate=.9;u.pitch=.92;speechSynthesis.speak(u)})}
 function build(i){const b=D[i];st.style.setProperty('--fc',b.c);film.style.setProperty('--fc',b.c);
  const n=b.kw.length,R=Math.max(230,n*32);
  const front=b.cover?`<img src="covers/${b.cover}" alt="">`:`<span class="dt">${esc(b.t)}<small>R. C. Dogra</small></span>`;
